@@ -6,48 +6,39 @@
   <title>Razers Tools Hub</title>
   <style>
     :root {
-      --bg: #0f1419;
-      --card: #1a2332;
-      --card-hover: #222d3d;
+      --bg: #0b0f14;
+      --text: #eef2f6;
+      --muted: #8a96a8;
       --accent: #e74c3c;
-      --accent-hover: #c0392b;
-      --text: #ecf0f1;
-      --text-muted: #95a5a6;
-      --border: #2c3e50;
-      --success: #27ae60;
+      --accent-hover: #d44133;
+      --line: #1e2630;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
-      background: linear-gradient(135deg, #0f1419 0%, #1a1a2e 100%);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
       color: var(--text);
       min-height: 100vh;
-      line-height: 1.6;
+      line-height: 1.4;
     }
 
-    .container {
-      max-width: 1100px;
+    .wrap {
+      max-width: 520px;
       margin: 0 auto;
-      padding: 2rem 1.5rem;
+      padding: 2.5rem 1.25rem 3rem;
     }
 
     header {
       text-align: center;
-      margin-bottom: 3rem;
-      padding-bottom: 2rem;
-      border-bottom: 1px solid var(--border);
+      margin-bottom: 2.25rem;
     }
 
     header h1 {
-      font-size: 2.8rem;
+      font-size: 1.85rem;
       font-weight: 700;
-      margin-bottom: 0.5rem;
+      letter-spacing: -0.03em;
       background: linear-gradient(90deg, #e74c3c, #f39c12);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
@@ -55,164 +46,119 @@
     }
 
     header p {
-      color: var(--text-muted);
-      font-size: 1.1rem;
+      margin-top: 0.35rem;
+      color: var(--muted);
+      font-size: 0.9rem;
     }
 
-    .tools-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-      gap: 1.5rem;
+    .tool {
+      padding: 1.1rem 0;
+      border-bottom: 1px solid var(--line);
     }
 
-    .tool-card {
-      background: var(--card);
-      border-radius: 16px;
-      padding: 1.75rem;
-      border: 1px solid var(--border);
-      transition: all 0.25s ease;
+    .tool:last-of-type {
+      border-bottom: none;
+    }
+
+    .tool h2 {
+      font-size: 1.08rem;
+      font-weight: 650;
+      margin-bottom: 0.25rem;
       display: flex;
-      flex-direction: column;
+      align-items: center;
+      gap: 0.4rem;
     }
 
-    .tool-card:hover {
-      background: var(--card-hover);
-      transform: translateY(-4px);
-      border-color: #34495e;
-      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
-    }
-
-    .tool-card h2 {
-      font-size: 1.5rem;
+    .tool p {
+      color: var(--muted);
+      font-size: 0.86rem;
       margin-bottom: 0.75rem;
-      color: #fff;
     }
 
-    .tool-card p {
-      color: var(--text-muted);
-      font-size: 0.95rem;
-      flex-grow: 1;
-      margin-bottom: 1.5rem;
-    }
-
-    .buttons {
+    .actions {
       display: flex;
-      gap: 0.75rem;
-      flex-wrap: wrap;
+      gap: 0.5rem;
     }
 
     .btn {
       flex: 1;
-      min-width: 130px;
-      padding: 0.75rem 1rem;
-      border: none;
-      border-radius: 8px;
-      font-size: 0.95rem;
+      padding: 0.55rem 0.6rem;
+      border-radius: 7px;
+      font-size: 0.84rem;
       font-weight: 600;
-      cursor: pointer;
-      text-decoration: none;
       text-align: center;
-      transition: all 0.2s ease;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.4rem;
+      text-decoration: none;
+      transition: background 0.15s, border-color 0.15s;
     }
 
     .btn-primary {
       background: var(--accent);
-      color: white;
+      color: #fff;
     }
 
     .btn-primary:hover {
       background: var(--accent-hover);
     }
 
-    .btn-secondary {
+    .btn-ghost {
       background: transparent;
       color: var(--text);
-      border: 2px solid var(--border);
+      border: 1px solid #2a3340;
     }
 
-    .btn-secondary:hover {
-      background: #2c3e50;
-      border-color: #34495e;
+    .btn-ghost:hover {
+      background: #151b24;
+      border-color: #3a4555;
     }
 
     footer {
       text-align: center;
-      margin-top: 3rem;
-      padding-top: 2rem;
-      border-top: 1px solid var(--border);
-      color: var(--text-muted);
-      font-size: 0.9rem;
+      margin-top: 2rem;
+      color: var(--muted);
+      font-size: 0.8rem;
     }
 
-    footer a {
-      color: #e74c3c;
-      text-decoration: none;
-    }
-
-    footer a:hover {
-      text-decoration: underline;
-    }
-
-    @media (max-width: 480px) {
-      header h1 {
-        font-size: 2rem;
-      }
-      .buttons {
-        flex-direction: column;
-      }
-      .btn {
-        width: 100%;
-      }
+    @media (max-width: 380px) {
+      header h1 { font-size: 1.6rem; }
+      .actions { flex-direction: column; }
     }
   </style>
 </head>
 <body>
-  <div class="container">
+  <div class="wrap">
     <header>
-      <h1>Razers Tools Hub</h1>
-      <p>All your Torn tools in one place — War Tracker, Payouts & Merit Muncher</p>
+      <h1>Razers Tools</h1>
+      <p>War Tracker · Payouts · Merit Muncher</p>
     </header>
 
-    <div class="tools-grid">
-      <!-- War Tracker -->
-      <div class="tool-card">
-        <h2>⚔️ Razers War Tracker</h2>
-        <p>Track enemy faction status, hospital timers, war scores, negotiation profiles, and battle stats during wars.</p>
-        <div class="buttons">
-          <a href="https://beavertamer.github.io/RazersWarTracker/index.html" class="btn btn-primary">Open</a>
-          <a href="https://beavertamer.github.io/RazersWarTracker/index.html" target="_blank" rel="noopener" class="btn btn-secondary">Open in New Tab</a>
-        </div>
-      </div>
-
-      <!-- Payout Tracker -->
-      <div class="tool-card">
-        <h2>💰 Razer Payout Tracker</h2>
-        <p>Faction War Payout Calculator. Sync wars from Torn and calculate fair splits based on hits and respect.</p>
-        <div class="buttons">
-          <a href="https://beavertamer.github.io/RazerPayoutTracker/razerpay.html" class="btn btn-primary">Open</a>
-          <a href="https://beavertamer.github.io/RazerPayoutTracker/razerpay.html" target="_blank" rel="noopener" class="btn btn-secondary">Open in New Tab</a>
-        </div>
-      </div>
-
-      <!-- Merit Muncher -->
-      <div class="tool-card">
-        <h2>🏅 Beaver's Merit Muncher</h2>
-        <p>Track all active Torn Honors, Medals, Level merits, and see your progress toward completing them.</p>
-        <div class="buttons">
-          <a href="https://beavertamer.github.io/BeaversMeritMuncher/index.html" class="btn btn-primary">Open</a>
-          <a href="https://beavertamer.github.io/BeaversMeritMuncher/index.html" target="_blank" rel="noopener" class="btn btn-secondary">Open in New Tab</a>
-        </div>
+    <div class="tool">
+      <h2>⚔️ Razers War Tracker</h2>
+      <p>Track enemy status, hospital timers, scores, and battle stats.</p>
+      <div class="actions">
+        <a href="https://beavertamer.github.io/RazersWarTracker/index.html" class="btn btn-primary">Open</a>
+        <a href="https://beavertamer.github.io/RazersWarTracker/index.html" target="_blank" rel="noopener" class="btn btn-ghost">New Tab</a>
       </div>
     </div>
 
-    <footer>
-      <p>Made for the Razers • Tools by BeaverTamer</p>
-      <p style="margin-top: 0.5rem;">Bookmark this page for quick access to all tools</p>
-    </footer>
+    <div class="tool">
+      <h2>💰 Razer Payout Tracker</h2>
+      <p>Calculate fair war payouts based on hits and respect.</p>
+      <div class="actions">
+        <a href="https://beavertamer.github.io/RazerPayoutTracker/razerpay.html" class="btn btn-primary">Open</a>
+        <a href="https://beavertamer.github.io/RazerPayoutTracker/razerpay.html" target="_blank" rel="noopener" class="btn btn-ghost">New Tab</a>
+      </div>
+    </div>
+
+    <div class="tool">
+      <h2>🏅 Beaver's Merit Muncher</h2>
+      <p>Track honors, medals, and merit progress.</p>
+      <div class="actions">
+        <a href="https://beavertamer.github.io/BeaversMeritMuncher/index.html" class="btn btn-primary">Open</a>
+        <a href="https://beavertamer.github.io/BeaversMeritMuncher/index.html" target="_blank" rel="noopener" class="btn btn-ghost">New Tab</a>
+      </div>
+    </div>
+
+    <footer>Made for the Razers · Tools by BeaverTamer</footer>
   </div>
 </body>
 </html>

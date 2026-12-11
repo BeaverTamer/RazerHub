@@ -7,6 +7,7 @@
   <style>
     :root {
       --bg: #0b0f14;
+      --card: #121821;
       --text: #eef2f6;
       --muted: #8a96a8;
       --accent: #e74c3c;
@@ -21,6 +22,87 @@
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
+      line-height: 1.4;
+    }
+
+    #lockScreen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+
+    #lockScreen[hidden] {
+      display: none !important;
+    }
+
+    .lock-card {
+      width: min(440px, 100%);
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 1.5rem;
+    }
+
+    .lock-banner {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 6px;
+      margin-bottom: 1rem;
+    }
+
+    .lock-card h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 0.35rem;
+      background: linear-gradient(90deg, #e74c3c, #f39c12);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .lock-sub {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-bottom: 1rem;
+    }
+
+    .lock-card input {
+      width: 100%;
+      padding: 0.65rem 0.8rem;
+      border-radius: 7px;
+      border: 1px solid #2a3340;
+      background: #0b0f14;
+      color: var(--text);
+      font-size: 0.9rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .lock-card input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .lock-actions {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .lock-actions button {
+      cursor: pointer;
+      border: none;
+      font-family: inherit;
+    }
+
+    .lock-error {
+      color: #ff8a80;
+      font-size: 0.84rem;
+      min-height: 1.25em;
+      margin-top: 0.85rem;
       line-height: 1.4;
     }
 
@@ -49,6 +131,18 @@
       margin-top: 0.35rem;
       color: var(--muted);
       font-size: 0.9rem;
+    }
+
+    .member-pill {
+      display: inline-block;
+      margin-top: 0.65rem;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      background: #151b24;
+      border: 1px solid #2a3340;
+      color: #a5d6a7;
+      font-size: 0.78rem;
+      font-weight: 600;
     }
 
     .tool {
@@ -118,6 +212,21 @@
       font-size: 0.8rem;
     }
 
+    .logout-link {
+      display: inline-block;
+      margin-top: 0.55rem;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 0.78rem;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    .logout-link:hover {
+      color: var(--text);
+    }
+
     @media (max-width: 380px) {
       header h1 { font-size: 1.6rem; }
       .actions { flex-direction: column; }
@@ -125,18 +234,33 @@
   </style>
 </head>
 <body>
-  <div class="wrap">
+  <div id="lockScreen">
+    <form class="lock-card" id="lockForm">
+      <img class="lock-banner" src="https://beavertamer.github.io/RazersWarTracker/razers.png" alt="Razers" onerror="this.style.display='none'" />
+      <h1>Welcome Razers, please input a public key.</h1>
+      <p class="lock-sub">Razers · HellRazers · OccamsRazers · RazerResistance</p>
+      <input id="lockKey" type="password" autocomplete="off" placeholder="Public Torn API key" />
+      <div class="lock-actions">
+        <button type="submit" class="btn btn-primary">Unlock</button>
+        <button type="button" class="btn btn-ghost" id="lockShow" style="flex:0 0 84px;">Show</button>
+      </div>
+      <p class="lock-error" id="lockError"></p>
+    </form>
+  </div>
+
+  <div class="wrap" id="hubApp" style="display:none">
     <header>
       <h1>Razers Tools</h1>
       <p>War Tracker · Payouts · Merit Muncher</p>
+      <div class="member-pill" id="memberBadge">Verified Razer Member</div>
     </header>
 
     <div class="tool">
       <h2>⚔️ Razers War Tracker</h2>
       <p>Track enemy status, hospital timers, scores, and battle stats.</p>
       <div class="actions">
-        <a href="https://beavertamer.github.io/RazersWarTracker/index.html" class="btn btn-primary">Open</a>
-        <a href="https://beavertamer.github.io/RazersWarTracker/index.html" target="_blank" rel="noopener" class="btn btn-ghost">New Tab</a>
+        <a href="https://beavertamer.github.io/RazersWarTracker/index.html" class="btn btn-primary tool-link">Open</a>
+        <a href="https://beavertamer.github.io/RazersWarTracker/index.html" target="_blank" rel="noopener" class="btn btn-ghost tool-link">New Tab</a>
       </div>
     </div>
 
@@ -144,8 +268,8 @@
       <h2>💰 Razer Payout Tracker</h2>
       <p>Calculate fair war payouts based on hits and respect.</p>
       <div class="actions">
-        <a href="https://beavertamer.github.io/RazerPayoutTracker/razerpay.html" class="btn btn-primary">Open</a>
-        <a href="https://beavertamer.github.io/RazerPayoutTracker/razerpay.html" target="_blank" rel="noopener" class="btn btn-ghost">New Tab</a>
+        <a href="https://beavertamer.github.io/RazerPayoutTracker/razerpay.html" class="btn btn-primary tool-link">Open</a>
+        <a href="https://beavertamer.github.io/RazerPayoutTracker/razerpay.html" target="_blank" rel="noopener" class="btn btn-ghost tool-link">New Tab</a>
       </div>
     </div>
 
@@ -153,12 +277,218 @@
       <h2>🏅 Beaver's Merit Muncher</h2>
       <p>Track honors, medals, and merit progress.</p>
       <div class="actions">
-        <a href="https://beavertamer.github.io/BeaversMeritMuncher/index.html" class="btn btn-primary">Open</a>
-        <a href="https://beavertamer.github.io/BeaversMeritMuncher/index.html" target="_blank" rel="noopener" class="btn btn-ghost">New Tab</a>
+        <a href="https://beavertamer.github.io/BeaversMeritMuncher/index.html" class="btn btn-primary tool-link">Open</a>
+        <a href="https://beavertamer.github.io/BeaversMeritMuncher/index.html" target="_blank" rel="noopener" class="btn btn-ghost tool-link">New Tab</a>
       </div>
     </div>
 
-    <footer>Made for the Razers · Tools by BeaverTamer</footer>
+    <footer>
+      <div>Made for the Razers · Tools by BeaverTamer</div>
+      <button type="button" class="logout-link" id="lockNowBtn">Lock / Switch Key</button>
+    </footer>
   </div>
+
+  <script>
+    const OUR_FACTIONS = [
+      { id: 40449, name: "Razers" },
+      { id: 48277, name: "HellRazers" },
+      { id: 48628, name: "OccamsRazers" },
+      { id: 40385, name: "RazerResistance" }
+    ];
+
+    const VERIFY_MS = 12 * 60 * 60 * 1000;
+    let verifyTimer = null;
+    let activePubKey = "";
+    let isUnlocked = false;
+
+    const lockScreen = document.getElementById("lockScreen");
+    const hubApp = document.getElementById("hubApp");
+    const lockForm = document.getElementById("lockForm");
+    const lockKeyInput = document.getElementById("lockKey");
+    const lockError = document.getElementById("lockError");
+    const memberBadge = document.getElementById("memberBadge");
+
+    function saveApiKey(val) {
+      if (!val) return;
+      localStorage.setItem("torn_pub_key", val);
+      document.cookie = "torn_pub_key=" + encodeURIComponent(val) + "; max-age=31536000; path=/; SameSite=Lax";
+    }
+
+    function loadSavedApiKey() {
+      const urlKey = new URLSearchParams(window.location.search).get("key");
+      if (urlKey && urlKey.trim().length >= 16) {
+        saveApiKey(urlKey.trim());
+        return urlKey.trim();
+      }
+      const lsKey = localStorage.getItem("torn_pub_key");
+      if (lsKey) return lsKey;
+      const match = document.cookie.match(/(?:^|;\s*)torn_pub_key=([^;]+)/);
+      return match ? decodeURIComponent(match[1]) : "";
+    }
+
+    function clearSavedKey() {
+      localStorage.removeItem("torn_pub_key");
+      localStorage.removeItem("razers_verified_at");
+      localStorage.removeItem("razers_hub_member");
+      document.cookie = "torn_pub_key=; Max-Age=0; path=/; SameSite=Lax";
+    }
+
+    function verifiedAge() {
+      const at = Number(localStorage.getItem("razers_verified_at") || 0);
+      return at ? Date.now() - at : VERIFY_MS;
+    }
+
+    function scheduleVerify() {
+      if (verifyTimer) clearTimeout(verifyTimer);
+      verifyTimer = setTimeout(runVerify, Math.max(1000, VERIFY_MS - verifiedAge()));
+    }
+
+    async function fetchTornApi(endpointPath) {
+      const directUrl = "https://api.torn.com" + endpointPath;
+      const proxies = [
+        directUrl,
+        "https://api.allorigins.win/raw?url=" + encodeURIComponent(directUrl),
+        "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(directUrl)
+      ];
+      let lastErr = null;
+      for (const url of proxies) {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const data = await res.json();
+          if (data.error) throw new Error(data.error.error);
+          return data;
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      throw lastErr || new Error("Network error");
+    }
+
+    async function readOwner(key) {
+      const data = await fetchTornApi("/v2/user?selections=basic,faction&key=" + encodeURIComponent(key) + "&comment=RazersToolsHub");
+      const faction = data.faction || {};
+      const profile = data.profile || {};
+      const pName = profile.name || data.name || "This key";
+      const fId = Number(faction.id || faction.faction_id || profile.faction_id || 0);
+      const matched = OUR_FACTIONS.find(f => f.id === fId);
+      const fName = matched ? matched.name : (faction.name || faction.faction_name || "no faction");
+      return { factionId: fId, factionName: fName, playerName: pName };
+    }
+
+    function lockHub(message) {
+      isUnlocked = false;
+      activePubKey = "";
+      clearSavedKey();
+      if (verifyTimer) {
+        clearTimeout(verifyTimer);
+        verifyTimer = null;
+      }
+      hubApp.style.display = "none";
+      lockScreen.hidden = false;
+      lockKeyInput.value = "";
+      lockError.textContent = message || "";
+    }
+
+    function openHub(key, memberLabel) {
+      isUnlocked = true;
+      activePubKey = key;
+      saveApiKey(key);
+      if (memberLabel) {
+        localStorage.setItem("razers_hub_member", memberLabel);
+        memberBadge.textContent = memberLabel;
+      } else {
+        const cachedLabel = localStorage.getItem("razers_hub_member");
+        if (cachedLabel) memberBadge.textContent = cachedLabel;
+      }
+      lockScreen.hidden = true;
+      hubApp.style.display = "";
+      scheduleVerify();
+    }
+
+    async function runVerify() {
+      if (!activePubKey) return;
+      try {
+        const who = await readOwner(activePubKey);
+        if (!OUR_FACTIONS.some(f => f.id === who.factionId)) {
+          lockHub(who.playerName + " is no longer in a Razer faction.");
+          return;
+        }
+        const label = who.playerName + " · " + who.factionName;
+        localStorage.setItem("razers_verified_at", String(Date.now()));
+        localStorage.setItem("razers_hub_member", label);
+        memberBadge.textContent = label;
+        scheduleVerify();
+      } catch (err) {
+        verifyTimer = setTimeout(runVerify, 30 * 60 * 1000);
+      }
+    }
+
+    async function tryUnlock(raw) {
+      const key = (raw || "").trim();
+      if (!/^[A-Za-z0-9]{16,32}$/.test(key)) {
+        lockError.textContent = "Enter the 16-character public key from Torn. Not your email login.";
+        return;
+      }
+      lockError.textContent = "Checking…";
+      try {
+        const who = await readOwner(key);
+        if (!OUR_FACTIONS.some(f => f.id === who.factionId)) {
+          clearSavedKey();
+          lockError.textContent = who.playerName + " is in " + (who.factionId ? who.factionName : "no faction") + ". Only Razers, HellRazers, OccamsRazers, and RazerResistance can open these tools.";
+          return;
+        }
+        localStorage.setItem("razers_verified_at", String(Date.now()));
+        lockError.textContent = "";
+        openHub(key, who.playerName + " · " + who.factionName);
+      } catch (err) {
+        lockError.textContent = (err && err.message) ? err.message : "Could not reach Torn.";
+      }
+    }
+
+    document.getElementById("lockShow").onclick = function () {
+      if (lockKeyInput.type === "password") {
+        lockKeyInput.type = "text";
+        this.textContent = "Hide";
+      } else {
+        lockKeyInput.type = "password";
+        this.textContent = "Show";
+      }
+    };
+
+    document.getElementById("lockNowBtn").onclick = function () {
+      lockHub("Locked. Enter a Razer public key to unlock.");
+    };
+
+    lockForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      tryUnlock(lockKeyInput.value);
+    });
+
+    document.querySelectorAll("a.tool-link").forEach(link => {
+      link.addEventListener("click", function (e) {
+        if (!isUnlocked || !activePubKey || verifiedAge() >= VERIFY_MS) {
+          e.preventDefault();
+          if (activePubKey) tryUnlock(activePubKey);
+          else lockHub("Verification required before opening tools.");
+        }
+      });
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) return;
+      if (activePubKey && verifiedAge() >= VERIFY_MS) runVerify();
+    });
+
+    const savedKey = loadSavedApiKey();
+    if (savedKey) {
+      lockKeyInput.value = savedKey;
+      if (verifiedAge() < VERIFY_MS) {
+        openHub(savedKey);
+      } else {
+        tryUnlock(savedKey);
+      }
+    }
+  </script>
 </body>
 </html>

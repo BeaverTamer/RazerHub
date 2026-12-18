@@ -161,6 +161,18 @@
       display: flex;
       align-items: center;
       gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .ver-tag {
+      font-family: monospace;
+      font-size: 0.72rem;
+      padding: 0.12rem 0.45rem;
+      border-radius: 999px;
+      background: #1a222d;
+      border: 1px solid #2d3847;
+      color: #90caf9;
+      font-weight: 600;
     }
 
     .tool p {
@@ -182,12 +194,15 @@
       font-weight: 600;
       text-align: center;
       text-decoration: none;
+      cursor: pointer;
+      font-family: inherit;
       transition: background 0.15s, border-color 0.15s;
     }
 
     .btn-primary {
       background: var(--accent);
       color: #fff;
+      border: none;
     }
 
     .btn-primary:hover {
@@ -286,6 +301,15 @@
     </div>
 
     <div class="tool">
+      <h2>🧩 War Tracker Companion Script <span class="ver-tag" id="companionVersionTag">v5.5.14</span></h2>
+      <p id="companionDesc">Worker-gated Tampermonkey userscript for war tracking integration. Requires Tampermonkey installed.</p>
+      <div class="actions">
+        <a id="installScriptLink" href="#" target="_blank" rel="noopener" class="btn btn-primary tool-link">Install Script</a>
+        <button type="button" id="copyScriptUrlBtn" class="btn btn-ghost">Copy URL</button>
+      </div>
+    </div>
+
+    <div class="tool">
       <h2>💰 Razer Payout Tracker</h2>
       <p>Calculate fair war payouts based on hits and respect.</p>
       <div class="actions">
@@ -315,6 +339,10 @@
   </div>
 
   <script>
+    const WORKER_BASE_URL = "https://tornproxy.thebeavertamer.workers.dev";
+    const COMPANION_SCRIPT_ENDPOINT = WORKER_BASE_URL + "/companion/script.user.js";
+    const COMPANION_VERSION_ENDPOINT = WORKER_BASE_URL + "/companion/version";
+
     const OUR_FACTIONS = [
       { id: 40449, name: "Razers" },
       { id: 48277, name: "HellRazers" },
@@ -333,6 +361,21 @@
     const lockKeyInput = document.getElementById("lockKey");
     const lockError = document.getElementById("lockError");
     const memberBadge = document.getElementById("memberBadge");
+    const installScriptLink = document.getElementById("installScriptLink");
+    const companionVersionTag = document.getElementById("companionVersionTag");
+    const companionDesc = document.getElementById("companionDesc");
+
+    function buildCompanionUrl(key, includeCacheBust) {
+      const cleanKey = String(key || activePubKey || "").trim();
+      if (!cleanKey) return "";
+      const base = COMPANION_SCRIPT_ENDPOINT + "?key=" + encodeURIComponent(cleanKey);
+      return includeCacheBust ? base + "&t=" + Date.now() : base;
+    }
+
+    function syncCompanionLinks() {
+      const url = buildCompanionUrl(activePubKey, false);
+      installScriptLink.href = url || "#";
+    }
 
     function saveApiKey(val) {
       if (!val) return;
@@ -369,20 +412,23 @@
       verifyTimer = setTimeout(runVerify, Math.max(1000, VERIFY_MS - verifiedAge()));
     }
 
-    async function fetchTornApi(endpointPath) {
-      const directUrl = "https://api.torn.com" + endpointPath;
-      const proxies = [
+    async function fetchTornApi(endpointPath, key) {
+      const cleanEndpoint = endpointPath.replace(/^\/+/, "");
+      const workerUrl = WORKER_BASE_URL + "/api/torn?endpoint=" + encodeURIComponent(cleanEndpoint) + "&key=" + encodeURIComponent(key);
+      const directUrl = "https://api.torn.com/" + cleanEndpoint + (cleanEndpoint.includes("?") ? "&" : "?") + "key=" + encodeURIComponent(key);
+      const sources = [
+        workerUrl,
         directUrl,
         "https://api.allorigins.win/raw?url=" + encodeURIComponent(directUrl),
         "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(directUrl)
       ];
       let lastErr = null;
-      for (const url of proxies) {
+      for (const url of sources) {
         try {
-          const res = await fetch(url);
+          const res = await fetch(url, { cache: "no-store" });
           if (!res.ok) throw new Error("HTTP " + res.status);
           const data = await res.json();
-          if (data.error) throw new Error(data.error.error);
+          if (data && data.error) throw new Error(data.error.error || data.error);
           return data;
         } catch (err) {
           lastErr = err;
@@ -392,7 +438,7 @@
     }
 
     async function readOwner(key) {
-      const data = await fetchTornApi("/v2/user?selections=basic,faction&key=" + encodeURIComponent(key) + "&comment=RazersToolsHub");
+      const data = await fetchTornApi("v2/user?selections=basic,faction&comment=RazersToolsHub", key);
       const faction = data.faction || {};
       const profile = data.profile || {};
       const pName = profile.name || data.name || "This key";
@@ -402,9 +448,24 @@
       return { factionId: fId, factionName: fName, playerName: pName };
     }
 
+    async function loadCompanionMeta() {
+      try {
+        const res = await fetch(COMPANION_VERSION_ENDPOINT, { cache: "no-store" });
+        if (!res.ok) return;
+        const meta = await res.json();
+        if (meta && meta.version) {
+          companionVersionTag.textContent = "v" + String(meta.version).trim();
+        }
+        if (meta && meta.notes) {
+          companionDesc.textContent = String(meta.notes).trim() + " Requires Tampermonkey installed.";
+        }
+      } catch (_) {}
+    }
+
     function lockHub(message) {
       isUnlocked = false;
       activePubKey = "";
+      syncCompanionLinks();
       clearSavedKey();
       if (verifyTimer) {
         clearTimeout(verifyTimer);
@@ -420,6 +481,7 @@
       isUnlocked = true;
       activePubKey = key;
       saveApiKey(key);
+      syncCompanionLinks();
       if (memberLabel) {
         localStorage.setItem("razers_hub_member", memberLabel);
         memberBadge.textContent = memberLabel;
@@ -430,6 +492,7 @@
       lockScreen.hidden = true;
       hubApp.style.display = "";
       scheduleVerify();
+      loadCompanionMeta();
     }
 
     async function runVerify() {
@@ -486,12 +549,42 @@
       lockHub("Locked. Enter a Razer public key to unlock.");
     };
 
+    installScriptLink.addEventListener("click", function (e) {
+      if (!isUnlocked || !activePubKey || verifiedAge() >= VERIFY_MS) {
+        e.preventDefault();
+        if (activePubKey) tryUnlock(activePubKey);
+        else lockHub("Verification required before installing the script.");
+        return;
+      }
+      this.href = buildCompanionUrl(activePubKey, true);
+    });
+
+    const copyBtn = document.getElementById("copyScriptUrlBtn");
+    if (copyBtn) {
+      copyBtn.addEventListener("click", async function () {
+        const url = buildCompanionUrl(activePubKey, false);
+        if (!isUnlocked || !url) {
+          lockHub("Verification required before copying the script URL.");
+          return;
+        }
+        try {
+          await navigator.clipboard.writeText(url);
+          const prev = copyBtn.textContent;
+          copyBtn.textContent = "Copied!";
+          setTimeout(() => { copyBtn.textContent = prev; }, 1500);
+        } catch (_) {
+          window.prompt("Copy script URL:", url);
+        }
+      });
+    }
+
     lockForm.addEventListener("submit", function (e) {
       e.preventDefault();
       tryUnlock(lockKeyInput.value);
     });
 
     document.querySelectorAll("a.tool-link").forEach(link => {
+      if (link === installScriptLink) return;
       link.addEventListener("click", function (e) {
         if (!isUnlocked || !activePubKey || verifiedAge() >= VERIFY_MS) {
           e.preventDefault();

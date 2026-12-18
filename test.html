@@ -182,12 +182,15 @@
       font-weight: 600;
       text-align: center;
       text-decoration: none;
+      cursor: pointer;
+      font-family: inherit;
       transition: background 0.15s, border-color 0.15s;
     }
 
     .btn-primary {
       background: var(--accent);
       color: #fff;
+      border: none;
     }
 
     .btn-primary:hover {
@@ -286,6 +289,15 @@
     </div>
 
     <div class="tool">
+      <h2>🧩 War Tracker Companion Script</h2>
+      <p>Tampermonkey userscript for war tracking integration. Requires Tampermonkey installed.</p>
+      <div class="actions">
+        <a href="https://beavertamer.github.io/RazerCompanionScript/razer-companion.user.js" target="_blank" rel="noopener" class="btn btn-primary tool-link">Install Script</a>
+        <button type="button" id="copyScriptUrlBtn" class="btn btn-ghost">Copy URL</button>
+      </div>
+    </div>
+
+    <div class="tool">
       <h2>💰 Razer Payout Tracker</h2>
       <p>Calculate fair war payouts based on hits and respect.</p>
       <div class="actions">
@@ -315,6 +327,8 @@
   </div>
 
   <script>
+    const COMPANION_SCRIPT_URL = "https://beavertamer.github.io/RazerCompanionScript/razer-companion.user.js";
+
     const OUR_FACTIONS = [
       { id: 40449, name: "Razers" },
       { id: 48277, name: "HellRazers" },
@@ -485,6 +499,20 @@
     document.getElementById("lockNowBtn").onclick = function () {
       lockHub("Locked. Enter a Razer public key to unlock.");
     };
+
+    const copyBtn = document.getElementById("copyScriptUrlBtn");
+    if (copyBtn) {
+      copyBtn.addEventListener("click", async function () {
+        try {
+          await navigator.clipboard.writeText(COMPANION_SCRIPT_URL);
+          const prev = copyBtn.textContent;
+          copyBtn.textContent = "Copied!";
+          setTimeout(() => { copyBtn.textContent = prev; }, 1500);
+        } catch (_) {
+          window.prompt("Copy script URL:", COMPANION_SCRIPT_URL);
+        }
+      });
+    }
 
     lockForm.addEventListener("submit", function (e) {
       e.preventDefault();

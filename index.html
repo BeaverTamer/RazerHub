@@ -222,23 +222,55 @@
 
     .thanks {
       margin-top: 2rem;
-      padding-top: 1.25rem;
-      border-top: 1px solid var(--line);
+      padding: 1.35rem 1rem 1.25rem;
+      border: 1px solid #303a48;
+      border-radius: 12px;
+      background: linear-gradient(145deg, #151c26, #10161e);
       text-align: center;
     }
 
     .thanks-label {
+      color: #f0a36b;
       font-size: 0.72rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
+      font-weight: 750;
+      letter-spacing: 0.12em;
       text-transform: uppercase;
-      color: var(--muted);
-      margin-bottom: 0.35rem;
+      margin-bottom: 0.4rem;
     }
 
-    .thanks p {
-      color: var(--text);
-      font-size: 0.86rem;
+    .thanks-intro {
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .thanks-people {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    .thanks-people a {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.38rem 0.7rem;
+      border: 1px solid #354151;
+      border-radius: 999px;
+      background: #1b2430;
+      color: #eef2f6;
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .thanks-people a:hover,
+    .thanks-people a:focus-visible {
+      background: #30251f;
+      border-color: #d98250;
+      color: #fff;
+      outline: none;
     }
 
     footer {
@@ -337,8 +369,17 @@
     </div>
 
     <div class="thanks">
-      <div class="thanks-label">Thanks</div>
-      <p>Ideas and testing: <a href="https://www.torn.com/profiles.php?XID=3462942" target="_blank" rel="noopener noreferrer">BlackLung0</a>, <a href="https://www.torn.com/profiles.php?XID=4475542" target="_blank" rel="noopener noreferrer">illGod</a>, <a href="https://www.torn.com/profiles.php?XID=3423219" target="_blank" rel="noopener noreferrer">ProsDontRage</a>, <a href="https://www.torn.com/profiles.php?XID=2018543" target="_blank" rel="noopener noreferrer">RealPsycho</a>, <a href="https://www.torn.com/profiles.php?XID=2844121" target="_blank" rel="noopener noreferrer">TeslaZero</a>, <a href="https://www.torn.com/profiles.php?XID=148961" target="_blank" rel="noopener noreferrer">Thrie</a>, <a href="https://www.torn.com/profiles.php?XID=1831950" target="_blank" rel="noopener noreferrer">Trex</a></p>
+      <div class="thanks-label">Built with the Razers</div>
+      <p class="thanks-intro">A special thank-you to the people behind the ideas, testing, and feedback.</p>
+      <div class="thanks-people">
+        <a href="https://www.torn.com/profiles.php?XID=3462942" target="_blank" rel="noopener noreferrer">BlackLung0</a>
+        <a href="https://www.torn.com/profiles.php?XID=4475542" target="_blank" rel="noopener noreferrer">illGod</a>
+        <a href="https://www.torn.com/profiles.php?XID=3423219" target="_blank" rel="noopener noreferrer">ProsDontRage</a>
+        <a href="https://www.torn.com/profiles.php?XID=2018543" target="_blank" rel="noopener noreferrer">RealPsycho</a>
+        <a href="https://www.torn.com/profiles.php?XID=2844121" target="_blank" rel="noopener noreferrer">TeslaZero</a>
+        <a href="https://www.torn.com/profiles.php?XID=148961" target="_blank" rel="noopener noreferrer">Thrie</a>
+        <a href="https://www.torn.com/profiles.php?XID=1831950" target="_blank" rel="noopener noreferrer">Trex</a>
+      </div>
     </div>
 
     <footer>

@@ -47,6 +47,9 @@
       else sessionStorage.removeItem(SESSION_API_KEY_KEY);
     } catch (_) {}
   };
+  const readSessionKey = () => {
+    try { return sessionStorage.getItem(SESSION_API_KEY_KEY) || ""; } catch (_) { return ""; }
+  };
 
   let gate, form, keyInput, rememberInput, errorNode, submitButton;
   let released = false;
@@ -164,6 +167,7 @@
 
   async function start() {
     const token = read(TOKEN_KEY);
+    let expiredSession = false;
     if (token) {
       try {
         const result = await validateSession(token);
@@ -171,10 +175,13 @@
         return;
       } catch (_) {
         write(TOKEN_KEY, "");
+        expiredSession = true;
       }
     }
 
-    const savedKey = read(API_KEY_KEY);
+    // A tab-scoped key may renew an expired session in that same tab, but it
+    // cannot silently undo an explicit logout (where the shared token is absent).
+    const savedKey = read(API_KEY_KEY) || (expiredSession ? readSessionKey() : "");
     if (savedKey) {
       try {
         const result = await authenticateSavedKey(savedKey);
@@ -182,6 +189,7 @@
         return;
       } catch (error) {
         write(API_KEY_KEY, "");
+        writeSessionKey("");
         showGate(error && error.message ? error.message : "Saved key is no longer authorized. Sign in again.");
         return;
       }

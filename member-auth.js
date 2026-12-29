@@ -43,6 +43,16 @@
 
   let gate, form, keyInput, rememberInput, errorNode, submitButton;
   let released = false;
+  let sessionReloadTimer = null;
+
+  function scheduleSessionReload(expiresAt) {
+    const expiryMs = Number(expiresAt || 0) * 1000;
+    if (!Number.isFinite(expiryMs) || expiryMs <= 0) return;
+    if (sessionReloadTimer) clearTimeout(sessionReloadTimer);
+    // Reload at expiry so every open Razer page revalidates membership. A
+    // remembered key silently renews; otherwise the shared login gate returns.
+    sessionReloadTimer = setTimeout(() => window.location.reload(), Math.max(1000, expiryMs - Date.now() + 1000));
+  }
 
   function release(user) {
     if (released) return;
@@ -99,6 +109,7 @@
         if (!response.ok || !result.ok || !result.token) {
           throw new Error(result.error || "Membership verification failed.");
         }
+        scheduleSessionReload(result.expiresAt);
         write(TOKEN_KEY, result.token);
         if (rememberInput.checked) write(API_KEY_KEY, key);
         else write(API_KEY_KEY, "");
@@ -122,6 +133,7 @@
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok || !result.ok) throw new Error("Session expired");
+    scheduleSessionReload(result.expiresAt);
     return result;
   }
 
@@ -136,6 +148,7 @@
     if (!response.ok || !result.ok || !result.token) {
       throw new Error(result.error || "Saved key is no longer authorized.");
     }
+    scheduleSessionReload(result.expiresAt);
     write(TOKEN_KEY, result.token);
     return result;
   }

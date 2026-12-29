@@ -4,6 +4,7 @@
   const WORKER = "https://tornproxy.thebeavertamer.workers.dev";
   const TOKEN_KEY = "razers_member_session";
   const API_KEY_KEY = "razers_member_api_key";
+  const SESSION_API_KEY_KEY = "razers_member_session_api_key";
   const USER_KEY = "razers_member_user";
   const SESSION_ENDPOINT = WORKER + "/member/session";
   const AUTH_ENDPOINT = WORKER + "/member/auth";
@@ -39,6 +40,12 @@
   };
   const parseUser = (value) => {
     try { return JSON.parse(value || "null"); } catch (_) { return null; }
+  };
+  const writeSessionKey = (key) => {
+    try {
+      if (key) sessionStorage.setItem(SESSION_API_KEY_KEY, key);
+      else sessionStorage.removeItem(SESSION_API_KEY_KEY);
+    } catch (_) {}
   };
 
   let gate, form, keyInput, rememberInput, errorNode, submitButton;
@@ -111,6 +118,7 @@
         }
         scheduleSessionReload(result.expiresAt);
         write(TOKEN_KEY, result.token);
+        writeSessionKey(key);
         if (rememberInput.checked) write(API_KEY_KEY, key);
         else write(API_KEY_KEY, "");
         release(result.user);
@@ -150,6 +158,7 @@
     }
     scheduleSessionReload(result.expiresAt);
     write(TOKEN_KEY, result.token);
+    writeSessionKey(key);
     return result;
   }
 

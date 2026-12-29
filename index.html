@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://beavertamer.github.io/RazerHub/member-auth.js"></script>
   <title>Razers Tools Hub</title>
   <style>
     :root {
@@ -389,34 +390,26 @@
   </div>
 
   <script>
+    "use strict";
     const WORKER_BASE_URL = "https://tornproxy.thebeavertamer.workers.dev";
     const COMPANION_SCRIPT_ENDPOINT = WORKER_BASE_URL + "/companion/script.user.js";
     const COMPANION_VERSION_ENDPOINT = WORKER_BASE_URL + "/companion/version";
     const COMPANION_META_CACHE_KEY = "razers_companion_meta";
     const DEFAULT_COMPANION_VERSION = "5.5.38";
     const DEFAULT_COMPANION_DESC = "Worker-gated Tampermonkey userscript for war tracking integration. Requires Tampermonkey installed.";
-
-    const OUR_FACTIONS = [
-      { id: 40449, name: "Razers" },
-      { id: 48277, name: "HellRazers" },
-      { id: 48628, name: "OccamsRazers" },
-      { id: 40385, name: "RazerResistance" }
-    ];
-
-    const VERIFY_MS = 12 * 60 * 60 * 1000;
-    let verifyTimer = null;
-    let activePubKey = "";
-    let isUnlocked = false;
+    const MEMBER_TOKEN_KEY = "razers_member_session";
+    const REMEMBERED_KEY = "razers_member_api_key";
 
     const lockScreen = document.getElementById("lockScreen");
     const hubApp = document.getElementById("hubApp");
-    const lockForm = document.getElementById("lockForm");
-    const lockKeyInput = document.getElementById("lockKey");
-    const lockError = document.getElementById("lockError");
     const memberBadge = document.getElementById("memberBadge");
     const installScriptLink = document.getElementById("installScriptLink");
     const companionVersionTag = document.getElementById("companionVersionTag");
     const companionDesc = document.getElementById("companionDesc");
+    const lockNowBtn = document.getElementById("lockNowBtn");
+    const copyBtn = document.getElementById("copyScriptUrlBtn");
+    let isUnlocked = false;
+    let activePubKey = "";
 
     function applyCompanionMeta(meta) {
       const ver = String(meta?.version || DEFAULT_COMPANION_VERSION).trim();
@@ -428,98 +421,21 @@
     function hydrateCachedCompanionMeta() {
       try {
         const raw = localStorage.getItem(COMPANION_META_CACHE_KEY);
-        if (!raw) {
-          applyCompanionMeta({ version: DEFAULT_COMPANION_VERSION });
-          return;
-        }
-        const parsed = JSON.parse(raw);
-        applyCompanionMeta(parsed);
+        applyCompanionMeta(raw ? JSON.parse(raw) : { version: DEFAULT_COMPANION_VERSION });
       } catch (_) {
         applyCompanionMeta({ version: DEFAULT_COMPANION_VERSION });
       }
     }
 
     function buildCompanionUrl(key, includeCacheBust) {
-      const cleanKey = String(key || activePubKey || "").trim();
+      const cleanKey = String(key || "").trim();
       if (!cleanKey) return "";
       const base = COMPANION_SCRIPT_ENDPOINT + "?key=" + encodeURIComponent(cleanKey);
       return includeCacheBust ? base + "&t=" + Date.now() : base;
     }
 
     function syncCompanionLinks() {
-      const url = buildCompanionUrl(activePubKey, false);
-      installScriptLink.href = url || "#";
-    }
-
-    function saveApiKey(val) {
-      if (!val) return;
-      localStorage.setItem("torn_pub_key", val);
-      document.cookie = "torn_pub_key=" + encodeURIComponent(val) + "; max-age=31536000; path=/; SameSite=Lax";
-    }
-
-    function loadSavedApiKey() {
-      const urlKey = new URLSearchParams(window.location.search).get("key");
-      if (urlKey && urlKey.trim().length >= 16) {
-        saveApiKey(urlKey.trim());
-        return urlKey.trim();
-      }
-      const lsKey = localStorage.getItem("torn_pub_key");
-      if (lsKey) return lsKey;
-      const match = document.cookie.match(/(?:^|;\s*)torn_pub_key=([^;]+)/);
-      return match ? decodeURIComponent(match[1]) : "";
-    }
-
-    function clearSavedKey() {
-      localStorage.removeItem("torn_pub_key");
-      localStorage.removeItem("razers_verified_at");
-      localStorage.removeItem("razers_hub_member");
-      document.cookie = "torn_pub_key=; Max-Age=0; path=/; SameSite=Lax";
-    }
-
-    function verifiedAge() {
-      const at = Number(localStorage.getItem("razers_verified_at") || 0);
-      return at ? Date.now() - at : VERIFY_MS;
-    }
-
-    function scheduleVerify() {
-      if (verifyTimer) clearTimeout(verifyTimer);
-      verifyTimer = setTimeout(runVerify, Math.max(1000, VERIFY_MS - verifiedAge()));
-    }
-
-    async function fetchTornApi(endpointPath, key) {
-      const cleanEndpoint = endpointPath.replace(/^\/+/, "");
-      const workerUrl = WORKER_BASE_URL + "/api/torn?endpoint=" + encodeURIComponent(cleanEndpoint) + "&key=" + encodeURIComponent(key);
-      const directUrl = "https://api.torn.com/" + cleanEndpoint + (cleanEndpoint.includes("?") ? "&" : "?") + "key=" + encodeURIComponent(key);
-      const sources = [
-        workerUrl,
-        directUrl,
-        "https://api.allorigins.win/raw?url=" + encodeURIComponent(directUrl),
-        "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(directUrl)
-      ];
-      let lastErr = null;
-      for (const url of sources) {
-        try {
-          const res = await fetch(url, { cache: "no-store" });
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          const data = await res.json();
-          if (data && data.error) throw new Error(data.error.error || data.error);
-          return data;
-        } catch (err) {
-          lastErr = err;
-        }
-      }
-      throw lastErr || new Error("Network error");
-    }
-
-    async function readOwner(key) {
-      const data = await fetchTornApi("v2/user?selections=basic,faction&comment=RazersToolsHub", key);
-      const faction = data.faction || {};
-      const profile = data.profile || {};
-      const pName = profile.name || data.name || "This key";
-      const fId = Number(faction.id || faction.faction_id || profile.faction_id || 0);
-      const matched = OUR_FACTIONS.find(f => f.id === fId);
-      const fName = matched ? matched.name : (faction.name || faction.faction_name || "no faction");
-      return { factionId: fId, factionName: fName, playerName: pName };
+      installScriptLink.href = buildCompanionUrl(activePubKey, false) || "#";
     }
 
     async function loadCompanionMeta() {
@@ -538,154 +454,80 @@
       } catch (_) {}
     }
 
-    function lockHub(message) {
-      isUnlocked = false;
-      activePubKey = "";
-      syncCompanionLinks();
-      clearSavedKey();
-      if (verifyTimer) {
-        clearTimeout(verifyTimer);
-        verifyTimer = null;
-      }
-      hubApp.style.display = "none";
-      lockScreen.hidden = false;
-      lockKeyInput.value = "";
-      lockError.textContent = message || "";
-    }
-
-    function openHub(key, memberLabel) {
+    function showHub(user) {
       isUnlocked = true;
-      activePubKey = key;
-      saveApiKey(key);
-      syncCompanionLinks();
-      hydrateCachedCompanionMeta();
-      if (memberLabel) {
-        localStorage.setItem("razers_hub_member", memberLabel);
-        memberBadge.textContent = memberLabel;
-      } else {
-        const cachedLabel = localStorage.getItem("razers_hub_member");
-        if (cachedLabel) memberBadge.textContent = cachedLabel;
-      }
       lockScreen.hidden = true;
       hubApp.style.display = "";
-      scheduleVerify();
+      const name = String(user?.name || "Verified Razer Member");
+      const faction = String(user?.factionName || user?.faction || "");
+      memberBadge.textContent = faction ? name + " · " + faction : name;
+      activePubKey = localStorage.getItem(REMEMBERED_KEY) || "";
+      syncCompanionLinks();
+      hydrateCachedCompanionMeta();
       loadCompanionMeta();
     }
 
-    async function runVerify() {
-      if (!activePubKey) return;
-      try {
-        const who = await readOwner(activePubKey);
-        if (!OUR_FACTIONS.some(f => f.id === who.factionId)) {
-          lockHub(who.playerName + " is no longer in a Razer faction.");
-          return;
-        }
-        const label = who.playerName + " · " + who.factionName;
-        localStorage.setItem("razers_verified_at", String(Date.now()));
-        localStorage.setItem("razers_hub_member", label);
-        memberBadge.textContent = label;
-        scheduleVerify();
-      } catch (err) {
-        verifyTimer = setTimeout(runVerify, 30 * 60 * 1000);
-      }
-    }
-
-    async function tryUnlock(raw) {
-      const key = (raw || "").trim();
+    function requireInstallKey() {
+      if (activePubKey) return activePubKey;
+      const entered = window.prompt("Enter your Torn public API key to download the Companion Script. The key is sent to TornProxy for membership verification and is not saved by this page.");
+      if (!entered) return "";
+      const key = entered.trim();
       if (!/^[A-Za-z0-9]{16,32}$/.test(key)) {
-        lockError.textContent = "Enter the 16-character public key from Torn. Not your email login.";
-        return;
+        window.alert("That does not look like a valid Torn public API key.");
+        return "";
       }
-      lockError.textContent = "Checking…";
-      try {
-        const who = await readOwner(key);
-        if (!OUR_FACTIONS.some(f => f.id === who.factionId)) {
-          clearSavedKey();
-          lockError.textContent = who.playerName + " is in " + (who.factionId ? who.factionName : "no faction") + ". Only Razers, HellRazers, OccamsRazers, and RazerResistance can open these tools.";
-          return;
-        }
-        localStorage.setItem("razers_verified_at", String(Date.now()));
-        lockError.textContent = "";
-        openHub(key, who.playerName + " · " + who.factionName);
-      } catch (err) {
-        lockError.textContent = (err && err.message) ? err.message : "Could not reach Torn.";
-      }
+      return key;
     }
 
-    document.getElementById("lockShow").onclick = function () {
-      if (lockKeyInput.type === "password") {
-        lockKeyInput.type = "text";
-        this.textContent = "Hide";
-      } else {
-        lockKeyInput.type = "password";
-        this.textContent = "Show";
-      }
-    };
-
-    document.getElementById("lockNowBtn").onclick = function () {
-      lockHub("Locked. Enter a Razer public key to unlock.");
-    };
-
-    installScriptLink.addEventListener("click", function (e) {
-      if (!isUnlocked || !activePubKey || verifiedAge() >= VERIFY_MS) {
-        e.preventDefault();
-        if (activePubKey) tryUnlock(activePubKey);
-        else lockHub("Verification required before installing the script.");
+    installScriptLink.addEventListener("click", function (event) {
+      if (!isUnlocked || !localStorage.getItem(MEMBER_TOKEN_KEY)) {
+        event.preventDefault();
+        window.location.reload();
         return;
       }
-      this.href = buildCompanionUrl(activePubKey, true);
+      const key = requireInstallKey();
+      if (!key) {
+        event.preventDefault();
+        return;
+      }
+      this.href = buildCompanionUrl(key, true);
     });
 
-    const copyBtn = document.getElementById("copyScriptUrlBtn");
     if (copyBtn) {
       copyBtn.addEventListener("click", async function () {
-        const url = buildCompanionUrl(activePubKey, false);
-        if (!isUnlocked || !url) {
-          lockHub("Verification required before copying the script URL.");
+        if (!isUnlocked || !localStorage.getItem(MEMBER_TOKEN_KEY)) {
+          window.location.reload();
           return;
         }
+        const key = requireInstallKey();
+        const url = buildCompanionUrl(key, false);
+        if (!url) return;
         try {
           await navigator.clipboard.writeText(url);
-          const prev = copyBtn.textContent;
+          const previous = copyBtn.textContent;
           copyBtn.textContent = "Copied!";
-          setTimeout(() => { copyBtn.textContent = prev; }, 1500);
+          setTimeout(() => { copyBtn.textContent = previous; }, 1500);
         } catch (_) {
           window.prompt("Copy script URL:", url);
         }
       });
     }
 
-    lockForm.addEventListener("submit", function (e) {
-      e.preventDefault();
-      tryUnlock(lockKeyInput.value);
+    lockNowBtn.addEventListener("click", function () {
+      localStorage.removeItem(MEMBER_TOKEN_KEY);
+      localStorage.removeItem(REMEMBERED_KEY);
+      localStorage.removeItem("razers_member_user");
+      window.location.reload();
     });
 
-    document.querySelectorAll("a.tool-link").forEach(link => {
-      if (link === installScriptLink) return;
-      link.addEventListener("click", function (e) {
-        if (!isUnlocked || !activePubKey || verifiedAge() >= VERIFY_MS) {
-          e.preventDefault();
-          if (activePubKey) tryUnlock(activePubKey);
-          else lockHub("Verification required before opening tools.");
-        }
-      });
+    window.addEventListener("razers-member-authenticated", function (event) {
+      showHub(event.detail || {});
     });
 
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden) return;
-      if (activePubKey && verifiedAge() >= VERIFY_MS) runVerify();
-    });
-
+    // The shared auth client validates or renews the six-hour member session
+    // before dispatching the authenticated event. Do not run the legacy
+    // browser-only 12-hour faction check or persist Torn keys in cookies.
     hydrateCachedCompanionMeta();
-    const savedKey = loadSavedApiKey();
-    if (savedKey) {
-      lockKeyInput.value = savedKey;
-      if (verifiedAge() < VERIFY_MS) {
-        openHub(savedKey);
-      } else {
-        tryUnlock(savedKey);
-      }
-    }
   </script>
 </body>
 </html>

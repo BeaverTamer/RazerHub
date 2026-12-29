@@ -4,6 +4,7 @@
   const WORKER = "https://tornproxy.thebeavertamer.workers.dev";
   const TOKEN_KEY = "razers_member_session";
   const API_KEY_KEY = "razers_member_api_key";
+  const SESSION_API_KEY_KEY = "razers_member_session_api_key";
   const USER_KEY = "razers_member_user";
   const SESSION_ENDPOINT = WORKER + "/member/session";
   const AUTH_ENDPOINT = WORKER + "/member/auth";
@@ -40,9 +41,28 @@
   const parseUser = (value) => {
     try { return JSON.parse(value || "null"); } catch (_) { return null; }
   };
+  const writeSessionKey = (key) => {
+    try {
+      if (key) sessionStorage.setItem(SESSION_API_KEY_KEY, key);
+      else sessionStorage.removeItem(SESSION_API_KEY_KEY);
+    } catch (_) {}
+  };
+  const readSessionKey = () => {
+    try { return sessionStorage.getItem(SESSION_API_KEY_KEY) || ""; } catch (_) { return ""; }
+  };
 
   let gate, form, keyInput, rememberInput, errorNode, submitButton;
   let released = false;
+  let sessionReloadTimer = null;
+
+  function scheduleSessionReload(expiresAt) {
+    const expiryMs = Number(expiresAt || 0) * 1000;
+    if (!Number.isFinite(expiryMs) || expiryMs <= 0) return;
+    if (sessionReloadTimer) clearTimeout(sessionReloadTimer);
+    // Reload at expiry so every open Razer page revalidates membership. A
+    // remembered key silently renews; otherwise the shared login gate returns.
+    sessionReloadTimer = setTimeout(() => window.location.reload(), Math.max(1000, expiryMs - Date.now() + 1000));
+  }
 
   function release(user) {
     if (released) return;
@@ -99,7 +119,9 @@
         if (!response.ok || !result.ok || !result.token) {
           throw new Error(result.error || "Membership verification failed.");
         }
+        scheduleSessionReload(result.expiresAt);
         write(TOKEN_KEY, result.token);
+        writeSessionKey(key);
         if (rememberInput.checked) write(API_KEY_KEY, key);
         else write(API_KEY_KEY, "");
         release(result.user);
@@ -122,6 +144,7 @@
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok || !result.ok) throw new Error("Session expired");
+    scheduleSessionReload(result.expiresAt);
     return result;
   }
 
@@ -136,12 +159,15 @@
     if (!response.ok || !result.ok || !result.token) {
       throw new Error(result.error || "Saved key is no longer authorized.");
     }
+    scheduleSessionReload(result.expiresAt);
     write(TOKEN_KEY, result.token);
+    writeSessionKey(key);
     return result;
   }
 
   async function start() {
     const token = read(TOKEN_KEY);
+    let expiredSession = false;
     if (token) {
       try {
         const result = await validateSession(token);
@@ -149,10 +175,13 @@
         return;
       } catch (_) {
         write(TOKEN_KEY, "");
+        expiredSession = true;
       }
     }
 
-    const savedKey = read(API_KEY_KEY);
+    // A tab-scoped key may renew an expired session in that same tab, but it
+    // cannot silently undo an explicit logout (where the shared token is absent).
+    const savedKey = read(API_KEY_KEY) || (expiredSession ? readSessionKey() : "");
     if (savedKey) {
       try {
         const result = await authenticateSavedKey(savedKey);
@@ -160,6 +189,7 @@
         return;
       } catch (error) {
         write(API_KEY_KEY, "");
+        writeSessionKey("");
         showGate(error && error.message ? error.message : "Saved key is no longer authorized. Sign in again.");
         return;
       }

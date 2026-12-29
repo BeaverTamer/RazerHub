@@ -1,0 +1,34 @@
+name: Razer Hub validation
+
+on:
+  pull_request:
+    paths:
+      - "member-auth.js"
+      - "index.html"
+      - ".github/workflows/validate-member-auth.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "member-auth.js"
+
+jobs:
+  validate-member-auth:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate shared member-auth client
+        run: |
+          node --check member-auth.js
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const source = readFileSync('member-auth.js', 'utf8');
+          for (const required of ['scheduleSessionReload', 'razers_member_session_api_key', '/member/session', '/member/auth']) {
+            if (!source.includes(required)) throw new Error('Missing member-auth feature: ' + required);
+          }
+          NODE

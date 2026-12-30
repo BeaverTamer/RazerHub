@@ -55,29 +55,23 @@
   let released = false;
   let sessionReloadTimer = null;
 
-  function scheduleSessionReload(expiresAt) {
-    const expiryMs = Number(expiresAt || 0) * 1000;
-    if (!Number.isFinite(expiryMs) || expiryMs <= 0) return;
-    if (sessionReloadTimer) clearTimeout(sessionReloadTimer);
-    // Reload at expiry so every open Razer page revalidates membership. A
-    // remembered key silently renews; otherwise the shared login gate returns.
-    sessionReloadTimer = setTimeout(() => window.location.reload(), Math.max(1000, expiryMs - Date.now() + 1000));
-  }
-
-  function release(user) {
-    if (released) return;
-    released = true;
-    write(USER_KEY, JSON.stringify(user || {}));
-    document.documentElement.classList.remove("rzt-auth-pending");
+  function clearGate() {
     if (gate) gate.remove();
-    window.dispatchEvent(new CustomEvent("razers-member-authenticated", { detail: user || {} }));
+    gate = null;
+    form = null;
+    keyInput = null;
+    rememberInput = null;
+    errorNode = null;
+    submitButton = null;
   }
 
   function showGate(message) {
-    if (gate) {
+    document.documentElement.classList.add("rzt-auth-pending");
+    if (gate && gate.isConnected) {
       errorNode.textContent = message || "";
       return;
     }
+    clearGate();
     gate = document.createElement("div");
     gate.id = "rzt-member-gate";
     gate.innerHTML = [
@@ -134,6 +128,41 @@
         }
       }
     });
+  }
+
+  function scheduleSessionReload(expiresAt) {
+    const expiryMs = Number(expiresAt || 0) * 1000;
+    if (!Number.isFinite(expiryMs) || expiryMs <= 0) return;
+    if (sessionReloadTimer) clearTimeout(sessionReloadTimer);
+    // Revalidate in place at expiry. A full page reload discards drafts and
+    // keyboard focus in every open Razer tool using this shared auth script.
+    sessionReloadTimer = setTimeout(async () => {
+      sessionReloadTimer = null;
+      released = false;
+      document.documentElement.classList.add("rzt-auth-pending");
+      const savedKey = read(API_KEY_KEY) || readSessionKey();
+      write(TOKEN_KEY, "");
+      if (savedKey) {
+        try {
+          const result = await authenticateSavedKey(savedKey);
+          release(result.user);
+          return;
+        } catch (_) {
+          write(API_KEY_KEY, "");
+          writeSessionKey("");
+        }
+      }
+      showGate("Your Razer member session expired. Sign in again.");
+    }, Math.max(1000, expiryMs - Date.now() + 1000));
+  }
+
+  function release(user) {
+    if (released) return;
+    released = true;
+    write(USER_KEY, JSON.stringify(user || {}));
+    document.documentElement.classList.remove("rzt-auth-pending");
+    clearGate();
+    window.dispatchEvent(new CustomEvent("razers-member-authenticated", { detail: user || {} }));
   }
 
   async function validateSession(token) {
@@ -202,7 +231,13 @@
       validateSession(event.newValue).then(result => release(result.user)).catch(() => {});
     }
     if (event.key === TOKEN_KEY && !event.newValue && released) {
-      window.location.reload();
+      // Another tab explicitly ended the shared session. Gate this tab in
+      // place instead of reloading and destroying any unsaved page state.
+      released = false;
+      if (sessionReloadTimer) clearTimeout(sessionReloadTimer);
+      sessionReloadTimer = null;
+      writeSessionKey("");
+      showGate("Your Razer member session ended in another tab. Sign in again.");
     }
   });
 
